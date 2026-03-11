@@ -1,0 +1,18 @@
+# AWS region to deploy resources
+aws_region = "us-east-1"
+
+# Deployment environment: dev, staging, or prod
+# This is used as a suffix for all resource names to avoid conflicts
+environment = "dev"
+
+# Name of an existing AWS Key Pair for SSH access to the EC2 instance
+# Create one via: aws ec2 create-key-pair --key-name agrostack-dev-key
+key_pair_name = "agrostack-dev-key"
+
+# Project name prefix for all resources
+project_name = "agrostack"
+
+# PostgreSQL RDS configuration
+db_name     = "agrostack"
+db_username = "agrostack"
+db_password = "change-me-strong-password"
