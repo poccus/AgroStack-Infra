@@ -202,6 +202,10 @@ resource "aws_instance" "agrostack_app" {
     StandardError=journal
     Environment=AWS_REGION=${var.aws_region}
     Environment=AWS_S3_BUCKET=agrostack-uploads-${var.environment}
+    Environment=DATABASE_URL=jdbc:postgresql://${aws_db_instance.postgres.endpoint}/${var.db_name}
+    Environment=DB_DRIVER=org.postgresql.Driver
+    Environment=DB_USERNAME=${var.db_username}
+    Environment=DB_PASSWORD=${var.db_password}
 
     [Install]
     WantedBy=multi-user.target
@@ -215,5 +219,85 @@ resource "aws_instance" "agrostack_app" {
     Name        = "agrostack-app-${var.environment}"
     Environment = var.environment
     Project     = "AgroStack"
+  }
+}
+
+# ─── Default VPC Data Sources ─────────────────────────────────────────────────
+
+data "aws_vpc" "default" {
+  default = true
+}
+
+data "aws_subnets" "default" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.default.id]
+  }
+}
+
+# ─── DB Subnet Group ──────────────────────────────────────────────────────────
+
+resource "aws_db_subnet_group" "main" {
+  name       = "${var.project_name}-${var.environment}-db-subnet-group"
+  subnet_ids = data.aws_subnets.default.ids
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-db-subnet-group"
+  }
+}
+
+# ─── RDS Security Group ───────────────────────────────────────────────────────
+
+resource "aws_security_group" "rds" {
+  name        = "${var.project_name}-${var.environment}-rds-sg"
+  description = "Allow PostgreSQL from EC2"
+  vpc_id      = data.aws_vpc.default.id
+
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.agrostack_sg.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-rds-sg"
+  }
+}
+
+# ─── RDS PostgreSQL Instance (Free Tier) ─────────────────────────────────────
+
+resource "aws_db_instance" "postgres" {
+  identifier        = "${var.project_name}-${var.environment}-db"
+  engine            = "postgres"
+  engine_version    = "16.3"
+  instance_class    = "db.t3.micro"
+  allocated_storage = 20
+  storage_type      = "gp2"
+
+  db_name  = var.db_name
+  username = var.db_username
+  password = var.db_password
+
+  db_subnet_group_name   = aws_db_subnet_group.main.name
+  vpc_security_group_ids = [aws_security_group.rds.id]
+
+  skip_final_snapshot     = true
+  publicly_accessible     = false
+  multi_az                = false
+  deletion_protection     = false
+  backup_retention_period = 7
+
+  tags = {
+    Name        = "${var.project_name}-${var.environment}-db"
+    Environment = var.environment
+    Project     = var.project_name
   }
 }

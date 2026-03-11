@@ -19,3 +19,27 @@ variable "key_pair_name" {
   description = "Name of the AWS Key Pair to use for EC2 SSH access"
   type        = string
 }
+
+variable "project_name" {
+  description = "Project name prefix for resources"
+  type        = string
+  default     = "agrostack"
+}
+
+variable "db_name" {
+  description = "PostgreSQL database name"
+  type        = string
+  default     = "agrostack"
+}
+
+variable "db_username" {
+  description = "PostgreSQL master username"
+  type        = string
+  default     = "agrostack"
+}
+
+variable "db_password" {
+  description = "PostgreSQL master password"
+  type        = string
+  sensitive   = true
+}

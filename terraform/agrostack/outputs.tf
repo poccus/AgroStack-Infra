@@ -32,3 +32,18 @@ output "swagger_url" {
   description = "URL to access the Swagger UI"
   value       = "http://${aws_instance.agrostack_app.public_ip}:8080/swagger-ui.html"
 }
+
+output "rds_endpoint" {
+  description = "RDS PostgreSQL endpoint"
+  value       = aws_db_instance.postgres.endpoint
+}
+
+output "rds_db_name" {
+  description = "RDS database name"
+  value       = aws_db_instance.postgres.db_name
+}
+
+output "database_url" {
+  description = "Spring Boot DATABASE_URL"
+  value       = "jdbc:postgresql://${aws_db_instance.postgres.endpoint}/${aws_db_instance.postgres.db_name}"
+}
